@@ -29,6 +29,8 @@
 	<?= $this->Html->script(array('jquery','nicepage'),array('defer'=>''))?>
 	<?php echo $this->fetch('script') ?>
 
+	<?= $this->Element('google_consent_head') ?>
+
 	<?php if($region=='latam'){?>
 		<!-- Global site tag (gtag.js) - Google Analytics - LATAM-->
 		<script async src="https://www.googletagmanager.com/gtag/js?id=G-KBDWJPVRL2"></script>

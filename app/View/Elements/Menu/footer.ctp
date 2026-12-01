@@ -59,6 +59,12 @@ $pais = array(
                                                 <br>
                                                 <a href="https://productospoweredge.com" target="_blank"
                                                    class="u-active-none u-border-none u-btn u-button-link u-button-style u-hover-none u-none u-text-body-alt-color u-btn-1">PowerEdge LATAM</a>
+                                                <br>
+                                                <a href="<?= $this->Html->url(array('action'=>'privacidad','controller'=>'pages',$region))?>"
+                                                   class="u-active-none u-border-none u-btn u-button-link u-button-style u-hover-none u-none u-text-body-alt-color u-btn-1">Política de Privacidad</a>
+                                                <br>
+                                                <a href="javascript:void(0);" onclick="densoOpenCookiePreferences(event)"
+                                                   class="u-active-none u-border-none u-btn u-button-link u-button-style u-hover-none u-none u-text-body-alt-color u-btn-1">Preferencias de Cookies</a>
 
                                             </p>
                                         </div>
@@ -221,3 +227,5 @@ c5.5,0,9.9,4.5,9.9,9.9V73.3z"></path></svg></span>
         </div>
     </div>
 </footer>
+
+<?= $this->Element('cookie_consent', array('region' => $region)) ?>

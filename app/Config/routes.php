@@ -177,6 +177,7 @@
 	Router::connect('/pe/donde-comprar', array('controller' => 'distribuidors', 'action' => 'donde_comprar','pe'));
 	Router::connect('/pe/productos/buscar-avanzado', array('controller' => 'productos', 'action' => 'buscar_avanzado','pe'));
 	Router::connect('/pe/contacto', array('controller' => 'pages', 'action' => 'contacto','pe'));
+	Router::connect('/pe/aviso-de-privacidad', array('controller' => 'pages', 'action' => 'privacidad','pe'));
     Router::connect('/pe/inyectores', array('controller' => 'pages', 'action' => 'inyectores','pe'));
     Router::connect('/pe/balatas', array('controller' => 'pages', 'action' => 'balatas','pe'));
     Router::connect('/pe/limpiaparabrisas', array('controller' => 'pages', 'action' => 'limpiaparabrisas','pe'));
@@ -196,6 +197,7 @@
 	Router::connect('/car/donde-comprar', array('controller' => 'distribuidors', 'action' => 'donde_comprar','car'));
 	Router::connect('/car/productos/buscar-avanzado', array('controller' => 'productos', 'action' => 'buscar_avanzado','car'));
 	Router::connect('/car/contacto', array('controller' => 'pages', 'action' => 'contacto','car'));
+	Router::connect('/car/aviso-de-privacidad', array('controller' => 'pages', 'action' => 'privacidad','car'));
     Router::connect('/car/inyectores', array('controller' => 'pages', 'action' => 'inyectores','car'));
     Router::connect('/car/balatas', array('controller' => 'pages', 'action' => 'balatas','car'));
     Router::connect('/car/limpiaparabrisas', array('controller' => 'pages', 'action' => 'limpiaparabrisas','car'));
@@ -215,6 +217,7 @@
 	Router::connect('/cam/donde-comprar', array('controller' => 'distribuidors', 'action' => 'donde_comprar','cam'));
 	Router::connect('/cam/productos/buscar-avanzado', array('controller' => 'productos', 'action' => 'buscar_avanzado','cam'));
 	Router::connect('/cam/contacto', array('controller' => 'pages', 'action' => 'contacto','cam'));
+	Router::connect('/cam/aviso-de-privacidad', array('controller' => 'pages', 'action' => 'privacidad','cam'));
     Router::connect('/cam/inyectores', array('controller' => 'pages', 'action' => 'inyectores','cam'));
     Router::connect('/cam/balatas', array('controller' => 'pages', 'action' => 'balatas','cam'));
     Router::connect('/cam/limpiaparabrisas', array('controller' => 'pages', 'action' => 'limpiaparabrisas','cam'));
@@ -234,6 +237,7 @@
 	Router::connect('/sv/donde-comprar', array('controller' => 'distribuidors', 'action' => 'donde_comprar','sv'));
 	Router::connect('/sv/productos/buscar-avanzado', array('controller' => 'productos', 'action' => 'buscar_avanzado','sv'));
 	Router::connect('/sv/contacto', array('controller' => 'pages', 'action' => 'contacto','sv'));
+	Router::connect('/sv/aviso-de-privacidad', array('controller' => 'pages', 'action' => 'privacidad','sv'));
     Router::connect('/sv/inyectores', array('controller' => 'pages', 'action' => 'inyectores','sv'));
     Router::connect('/sv/balatas', array('controller' => 'pages', 'action' => 'balatas','sv'));
     Router::connect('/sv/limpiaparabrisas', array('controller' => 'pages', 'action' => 'limpiaparabrisas','sv'));
@@ -253,6 +257,7 @@
     Router::connect('/ve/donde-comprar', array('controller' => 'distribuidors', 'action' => 'donde_comprar','ve'));
     Router::connect('/ve/productos/buscar-avanzado', array('controller' => 'productos', 'action' => 'buscar_avanzado','ve'));
     Router::connect('/ve/contacto', array('controller' => 'pages', 'action' => 'contacto','ve'));
+	Router::connect('/ve/aviso-de-privacidad', array('controller' => 'pages', 'action' => 'privacidad','ve'));
     Router::connect('/ve/inyectores', array('controller' => 'pages', 'action' => 'inyectores','ve'));
     Router::connect('/ve/balatas', array('controller' => 'pages', 'action' => 'balatas','ve'));
     Router::connect('/ve/limpiaparabrisas', array('controller' => 'pages', 'action' => 'limpiaparabrisas','ve'));
@@ -273,6 +278,7 @@
     Router::connect('/pr/donde-comprar', array('controller' => 'distribuidors', 'action' => 'donde_comprar','pr'));
     Router::connect('/pr/productos/buscar-avanzado', array('controller' => 'productos', 'action' => 'buscar_avanzado','pr'));
     Router::connect('/pr/contacto', array('controller' => 'pages', 'action' => 'contacto','pr'));
+	Router::connect('/pr/aviso-de-privacidad', array('controller' => 'pages', 'action' => 'privacidad','pr'));
     Router::connect('/pr/inyectores', array('controller' => 'pages', 'action' => 'inyectores','pr'));
     Router::connect('/pr/balatas', array('controller' => 'pages', 'action' => 'balatas','pr'));
     Router::connect('/pr/limpiaparabrisas', array('controller' => 'pages', 'action' => 'limpiaparabrisas','pr'));
@@ -310,6 +316,7 @@
 /**
  * ...and connect the rest of 'Pages' controller's URLs.
  */
+	Router::connect('/pages/privacidad/*', array('controller' => 'pages', 'action' => 'privacidad'));
 	Router::connect('/pages/*', array('controller' => 'pages', 'action' => 'display'));
 
 
