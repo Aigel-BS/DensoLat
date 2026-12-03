@@ -481,7 +481,9 @@ class DistribuidorsController extends AppController {
 	}
 
 	/**
-	 * Garantiza que los valores de texto sean UTF-8 válidos para evitar fallos en json_encode/CSV.
+	 * Garantiza UTF-8 válido y repara secuencias con doble codificación UTF-8
+	 * (mojibake típico de columnas latin1 leídas en utf8, ej. "CÃ³rdoba" -> "Córdoba").
+	 * Compatible con PHP 5.3 hasta PHP 8.3+ (sin usar utf8_encode/utf8_decode deprecados).
 	 *
 	 * @param mixed $valor Valor proveniente de la base de datos.
 	 * @return mixed
@@ -490,12 +492,65 @@ class DistribuidorsController extends AppController {
 		if (!is_string($valor) || $valor === '') {
 			return $valor;
 		}
+
+		// 1. Si la cadena no es UTF-8 válido, convertir desde Windows-1252 / ISO-8859-1 a UTF-8
 		if (function_exists('mb_check_encoding') && !mb_check_encoding($valor, 'UTF-8')) {
-			return function_exists('mb_convert_encoding')
-				? mb_convert_encoding($valor, 'UTF-8', 'ISO-8859-1')
-				: utf8_encode($valor);
+			if (function_exists('mb_convert_encoding')) {
+				$valor = mb_convert_encoding($valor, 'UTF-8', 'Windows-1252');
+			}
 		}
+
+		// 2. Reparar secuencias de doble codificación UTF-8 (Latin-1 y Windows-1252)
+		//    sin alterar caracteres UTF-8 que ya son válidos dentro de la misma cadena.
+		if (strpos($valor, "\xC3\x83") !== false || strpos($valor, "\xC3\x82") !== false || strpos($valor, "\xC3\xA2") !== false) {
+			// A) Secuencias Latin-1 (ej. CÃ³rdoba -> Córdoba, BujÃ­as -> Bujías, ItagÃ¼Ã­ -> Itagüí)
+			$reparado = preg_replace_callback(
+				'/(?:\xC3[\x82\x83]\xC2[\x80-\xBF])+/',
+				array($this, '_decodificarMojibakeLatin1'),
+				$valor
+			);
+			if ($reparado !== null) {
+				$valor = $reparado;
+			}
+
+			// B) Secuencias Windows-1252 comunes (mayúsculas acentuadas y signos tipográficos)
+			$mapaCp1252 = array(
+				"\xC3\x83\xE2\x80\xB0"             => "\xC3\x89",     // Ã‰ -> É
+				"\xC3\x83\xE2\x80\x9C"             => "\xC3\x93",     // Ã“ -> Ó
+				"\xC3\x83\xC5\xA1"                 => "\xC3\x9A",     // Ãš -> Ú
+				"\xC3\x83\xE2\x80\x98"             => "\xC3\x91",     // Ã‘ -> Ñ
+				"\xC3\x83\xC5\x93"                 => "\xC3\x9C",     // Ãœ -> Ü
+				"\xC3\xA2\xE2\x82\xAC\xE2\x80\x9C" => "\xE2\x80\x93", // â€“ -> –
+				"\xC3\xA2\xE2\x82\xAC\xE2\x80\x9D" => "\xE2\x80\x94", // â€” -> —
+				"\xC3\xA2\xE2\x82\xAC\xCB\x9C"     => "\xE2\x80\x98", // â€˜ -> ‘
+				"\xC3\xA2\xE2\x82\xAC\xE2\x84\xA2" => "\xE2\x80\x99", // â€™ -> ’
+				"\xC3\xA2\xE2\x82\xAC\xC5\x93"     => "\xE2\x80\x9C", // â€œ -> “
+				"\xC3\xA2\xE2\x82\xAC\xC2\x9D"     => "\xE2\x80\x9D", // â€ -> ”
+				"\xC3\xA2\xE2\x82\xAC\xC2\xA2"     => "\xE2\x80\xA2", // â€¢ -> •
+				"\xC3\xA2\xE2\x82\xAC\xC2\xA6"     => "\xE2\x80\xA6", // â€¦ -> …
+			);
+			$valor = strtr($valor, $mapaCp1252);
+		}
+
 		return $valor;
+	}
+
+	/**
+	 * Decodifica un segmento con doble codificación UTF-8/Latin-1 si el resultado es UTF-8 válido.
+	 *
+	 * @param array $matches Coincidencia de preg_replace_callback.
+	 * @return string
+	 */
+	protected function _decodificarMojibakeLatin1($matches) {
+		$segmento = $matches[0];
+		if (!function_exists('mb_convert_encoding') || !function_exists('mb_check_encoding')) {
+			return $segmento;
+		}
+		$decodificado = mb_convert_encoding($segmento, 'ISO-8859-1', 'UTF-8');
+		if (mb_check_encoding($decodificado, 'UTF-8')) {
+			return $decodificado;
+		}
+		return $segmento;
 	}
 
 	/**
