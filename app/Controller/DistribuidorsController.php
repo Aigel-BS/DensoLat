@@ -1,4 +1,6 @@
 <?php
+App::uses('Distribuidor', 'Model');
+
 class DistribuidorsController extends AppController {
 
 	var $name = 'Distribuidors';
@@ -6,7 +8,7 @@ class DistribuidorsController extends AppController {
 	public function beforeFilter()
     {
         parent::beforeFilter();
-        $this->Auth->allow(array('por_estado','contacto','registrar_stat','por_marca','getByRegion','donde_comprar','por_pais','falsificacion','donde_reparar'));
+        $this->Auth->allow(array('por_estado','contacto','registrar_stat','por_marca','getByRegion','donde_comprar','por_pais','falsificacion','donde_reparar','api'));
     }
 
 	function falsificacion(){
@@ -285,6 +287,256 @@ class DistribuidorsController extends AppController {
 		$this->set('distribuidores',$this->Distribuidor->find('all',array('order'=>'nombre ASC','conditions'=>array('pais'=>$pais,))));
 		$this->set('pais',$pais);
 		$this->set('region',$region);
+	}
+
+	/**
+	 * Endpoint API de solo lectura para consulta de Distribuidores desde Google Sheets.
+	 *
+	 * Autenticación:
+	 *  - Header `X-API-Key: <token>`
+	 *  - Header `Authorization: Bearer <token>`
+	 *  - Query param `?token=<token>` (compatible con `=IMPORTDATA()` en Google Sheets)
+	 *
+	 * Parámetros opcionales de consulta (GET):
+	 *  - format: `json` (por defecto) o `csv` (también vía `/api/distribuidores.csv`)
+	 *  - pais: código TLD (ej. `MX`) o nombre del país (ej. `México`)
+	 *  - tipo_distribuidor: filtro exacto por tipo de distribuidor
+	 *  - estado: filtro exacto por estado
+	 *  - ciudad: filtro exacto por ciudad
+	 *
+	 * La única columna transformada es `pais` (de código TLD a nombre completo).
+	 */
+	public function api() {
+		$this->autoRender = false;
+		$this->layout = false;
+
+		if ($this->request->is('options')) {
+			$this->response->statusCode(204);
+			return $this->response;
+		}
+
+		if (!$this->request->is('get') && !$this->request->is('head')) {
+			$this->response->header('Allow', 'GET, HEAD, OPTIONS');
+			return $this->_respuestaJsonError(405, 'Método no permitido. Utiliza GET.');
+		}
+
+		$tokenEsperado = (string)Configure::read('Api.distribuidores_token');
+		if ($tokenEsperado === '' || $tokenEsperado === 'REEMPLAZAR_CON_TOKEN_SECRETO') {
+			return $this->_respuestaJsonError(503, 'Token de API no configurado en el servidor.');
+		}
+
+		if (!$this->_validarTokenApi($tokenEsperado)) {
+			return $this->_respuestaJsonError(401, 'Token de acceso inválido o faltante.');
+		}
+
+		$formatoParam = $this->request->query('format');
+		if ($formatoParam !== null && $formatoParam !== '') {
+			$formato = strtolower(trim((string)$formatoParam));
+		} elseif (!empty($this->request->params['ext'])) {
+			$formato = strtolower(trim((string)$this->request->params['ext']));
+		} else {
+			$formato = 'json';
+		}
+
+		if ($formato !== 'json' && $formato !== 'csv') {
+			return $this->_respuestaJsonError(400, 'Formato no soportado. Utiliza json o csv.');
+		}
+
+		$conditions = array();
+
+		$paisFiltro = $this->request->query('pais');
+		if ($paisFiltro !== null && trim((string)$paisFiltro) !== '') {
+			$codigosPais = Distribuidor::resolverCodigosPais($paisFiltro);
+			if (count($codigosPais) === 1) {
+				$conditions['Distribuidor.pais'] = $codigosPais[0];
+			} elseif (count($codigosPais) > 1) {
+				$conditions['Distribuidor.pais'] = $codigosPais;
+			}
+		}
+
+		$tipoFiltro = $this->request->query('tipo_distribuidor');
+		if ($tipoFiltro !== null && trim((string)$tipoFiltro) !== '') {
+			$conditions['Distribuidor.tipo_distribuidor'] = trim((string)$tipoFiltro);
+		}
+
+		$estadoFiltro = $this->request->query('estado');
+		if ($estadoFiltro !== null && trim((string)$estadoFiltro) !== '') {
+			$conditions['Distribuidor.estado'] = trim((string)$estadoFiltro);
+		}
+
+		$ciudadFiltro = $this->request->query('ciudad');
+		if ($ciudadFiltro !== null && trim((string)$ciudadFiltro) !== '') {
+			$conditions['Distribuidor.ciudad'] = trim((string)$ciudadFiltro);
+		}
+
+		$registros = $this->Distribuidor->find('all', array(
+			'recursive' => -1,
+			'conditions' => $conditions,
+			'order' => array(
+				'Distribuidor.pais ASC',
+				'Distribuidor.estado ASC',
+				'Distribuidor.ciudad ASC',
+				'Distribuidor.nombre ASC'
+			)
+		));
+
+		$distribuidores = array();
+		foreach ($registros as $fila) {
+			if (!isset($fila['Distribuidor']) || !is_array($fila['Distribuidor'])) {
+				continue;
+			}
+			$item = array();
+			foreach ($fila['Distribuidor'] as $campo => $valor) {
+				$valorUtf8 = $this->_asegurarUtf8($valor);
+				if ($campo === 'pais') {
+					$item[$campo] = Distribuidor::getNombrePais($valorUtf8);
+				} else {
+					$item[$campo] = $valorUtf8;
+				}
+			}
+			$distribuidores[] = $item;
+		}
+
+		$this->response->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+		if ($formato === 'csv') {
+			$columnas = !empty($distribuidores)
+				? array_keys($distribuidores[0])
+				: array_keys((array)$this->Distribuidor->schema());
+
+			$this->response->type('csv');
+			$this->response->charset('UTF-8');
+			$this->response->header('Content-Disposition', 'inline; filename="distribuidores.csv"');
+			$this->response->body($this->_generarCsv($distribuidores, $columnas));
+			return $this->response;
+		}
+
+		$flags = 0;
+		if (defined('JSON_UNESCAPED_UNICODE')) {
+			$flags |= JSON_UNESCAPED_UNICODE;
+		}
+		if (defined('JSON_UNESCAPED_SLASHES')) {
+			$flags |= JSON_UNESCAPED_SLASHES;
+		}
+
+		$this->response->type('json');
+		$this->response->charset('UTF-8');
+		$this->response->body(json_encode(array(
+			'total' => count($distribuidores),
+			'data' => $distribuidores
+		), $flags));
+		return $this->response;
+	}
+
+	/**
+	 * Valida el API token desde headers (X-API-Key, Authorization: Bearer) o query (?token=).
+	 *
+	 * @param string $tokenEsperado Token configurado en el servidor.
+	 * @return bool
+	 */
+	protected function _validarTokenApi($tokenEsperado) {
+		$tokenRecibido = $this->request->header('X-API-Key');
+
+		if (empty($tokenRecibido)) {
+			$authHeader = $this->request->header('Authorization');
+			if (empty($authHeader) && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
+				$authHeader = $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+			}
+			if (!empty($authHeader) && preg_match('/^Bearer\s+(.+)$/i', trim((string)$authHeader), $matches)) {
+				$tokenRecibido = trim($matches[1]);
+			}
+		}
+
+		if (empty($tokenRecibido)) {
+			$tokenRecibido = $this->request->query('token');
+		}
+
+		if (!is_string($tokenRecibido) || $tokenRecibido === '') {
+			return false;
+		}
+
+		return $this->_compararConstante($tokenEsperado, $tokenRecibido);
+	}
+
+	/**
+	 * Comparación de cadenas en tiempo constante compatible con PHP 5.3+.
+	 *
+	 * @param string $conocido Valor esperado.
+	 * @param string $usuario Valor enviado por el cliente.
+	 * @return bool
+	 */
+	protected function _compararConstante($conocido, $usuario) {
+		if (function_exists('hash_equals')) {
+			return hash_equals($conocido, $usuario);
+		}
+		if (strlen($conocido) !== strlen($usuario)) {
+			return false;
+		}
+		$res = 0;
+		$len = strlen($conocido);
+		for ($i = 0; $i < $len; $i++) {
+			$res |= ord($conocido[$i]) ^ ord($usuario[$i]);
+		}
+		return $res === 0;
+	}
+
+	/**
+	 * Garantiza que los valores de texto sean UTF-8 válidos para evitar fallos en json_encode/CSV.
+	 *
+	 * @param mixed $valor Valor proveniente de la base de datos.
+	 * @return mixed
+	 */
+	protected function _asegurarUtf8($valor) {
+		if (!is_string($valor) || $valor === '') {
+			return $valor;
+		}
+		if (function_exists('mb_check_encoding') && !mb_check_encoding($valor, 'UTF-8')) {
+			return function_exists('mb_convert_encoding')
+				? mb_convert_encoding($valor, 'UTF-8', 'ISO-8859-1')
+				: utf8_encode($valor);
+		}
+		return $valor;
+	}
+
+	/**
+	 * Genera un documento CSV compatible con =IMPORTDATA() de Google Sheets.
+	 *
+	 * @param array $registros Filas planas de distribuidores.
+	 * @param array $columnas Nombres de columnas para el encabezado.
+	 * @return string
+	 */
+	protected function _generarCsv($registros, $columnas) {
+		$stream = fopen('php://temp', 'r+');
+		if (!empty($columnas)) {
+			fputcsv($stream, $columnas);
+		}
+		foreach ($registros as $fila) {
+			$linea = array();
+			foreach ($columnas as $col) {
+				$linea[] = isset($fila[$col]) ? $fila[$col] : '';
+			}
+			fputcsv($stream, $linea);
+		}
+		rewind($stream);
+		$csv = stream_get_contents($stream);
+		fclose($stream);
+		return $csv;
+	}
+
+	/**
+	 * Construye una respuesta de error JSON con código HTTP adecuado.
+	 *
+	 * @param int $status Código HTTP.
+	 * @param string $mensaje Mensaje de error.
+	 * @return CakeResponse
+	 */
+	protected function _respuestaJsonError($status, $mensaje) {
+		$flags = defined('JSON_UNESCAPED_UNICODE') ? JSON_UNESCAPED_UNICODE : 0;
+		$this->response->statusCode($status);
+		$this->response->type('json');
+		$this->response->charset('UTF-8');
+		$this->response->body(json_encode(array('error' => $mensaje), $flags));
+		return $this->response;
 	}
 }
 ?>

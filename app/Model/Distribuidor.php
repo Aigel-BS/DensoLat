@@ -3,7 +3,321 @@ class Distribuidor extends AppModel {
 	var $name = 'Distribuidor';
 	var $displayField = 'nombre';
 
+	/**
+	 * Mapa de códigos de país basados en convención ccTLD (ISO 3166-1 alpha-2)
+	 * a su nombre completo en español. Incluye alias históricos de DensoLat
+	 * (por ejemplo, 'ja' para Jamaica además de 'jm', y 'uk' además de 'gb').
+	 *
+	 * @var array
+	 */
+	public static $paisesTld = array(
+		'ac' => 'Isla Ascensión',
+		'ad' => 'Andorra',
+		'ae' => 'Emiratos Árabes Unidos',
+		'af' => 'Afganistán',
+		'ag' => 'Antigua y Barbuda',
+		'ai' => 'Anguila',
+		'al' => 'Albania',
+		'am' => 'Armenia',
+		'ao' => 'Angola',
+		'aq' => 'Antártida',
+		'ar' => 'Argentina',
+		'as' => 'Samoa Americana',
+		'at' => 'Austria',
+		'au' => 'Australia',
+		'aw' => 'Aruba',
+		'ax' => 'Islas Åland',
+		'az' => 'Azerbaiyán',
+		'ba' => 'Bosnia y Herzegovina',
+		'bb' => 'Barbados',
+		'bd' => 'Bangladés',
+		'be' => 'Bélgica',
+		'bf' => 'Burkina Faso',
+		'bg' => 'Bulgaria',
+		'bh' => 'Baréin',
+		'bi' => 'Burundi',
+		'bj' => 'Benín',
+		'bl' => 'San Bartolomé',
+		'bm' => 'Bermudas',
+		'bn' => 'Brunéi',
+		'bo' => 'Bolivia',
+		'bq' => 'Caribe Neerlandés',
+		'br' => 'Brasil',
+		'bs' => 'Bahamas',
+		'bt' => 'Bután',
+		'bv' => 'Isla Bouvet',
+		'bw' => 'Botsuana',
+		'by' => 'Bielorrusia',
+		'bz' => 'Belice',
+		'ca' => 'Canadá',
+		'cc' => 'Islas Cocos',
+		'cd' => 'República Democrática del Congo',
+		'cf' => 'República Centroafricana',
+		'cg' => 'República del Congo',
+		'ch' => 'Suiza',
+		'ci' => 'Costa de Marfil',
+		'ck' => 'Islas Cook',
+		'cl' => 'Chile',
+		'cm' => 'Camerún',
+		'cn' => 'China',
+		'co' => 'Colombia',
+		'cr' => 'Costa Rica',
+		'cu' => 'Cuba',
+		'cv' => 'Cabo Verde',
+		'cw' => 'Curazao',
+		'cx' => 'Isla de Navidad',
+		'cy' => 'Chipre',
+		'cz' => 'República Checa',
+		'de' => 'Alemania',
+		'dj' => 'Yibuti',
+		'dk' => 'Dinamarca',
+		'dm' => 'Dominica',
+		'do' => 'República Dominicana',
+		'dz' => 'Argelia',
+		'ec' => 'Ecuador',
+		'ee' => 'Estonia',
+		'eg' => 'Egipto',
+		'eh' => 'Sahara Occidental',
+		'er' => 'Eritrea',
+		'es' => 'España',
+		'et' => 'Etiopía',
+		'eu' => 'Unión Europea',
+		'fi' => 'Finlandia',
+		'fj' => 'Fiyi',
+		'fk' => 'Islas Malvinas',
+		'fm' => 'Micronesia',
+		'fo' => 'Islas Feroe',
+		'fr' => 'Francia',
+		'ga' => 'Gabón',
+		'gb' => 'Reino Unido',
+		'gd' => 'Granada',
+		'ge' => 'Georgia',
+		'gf' => 'Guayana Francesa',
+		'gg' => 'Guernsey',
+		'gh' => 'Ghana',
+		'gi' => 'Gibraltar',
+		'gl' => 'Groenlandia',
+		'gm' => 'Gambia',
+		'gn' => 'Guinea',
+		'gp' => 'Guadalupe',
+		'gq' => 'Guinea Ecuatorial',
+		'gr' => 'Grecia',
+		'gs' => 'Islas Georgias del Sur y Sandwich del Sur',
+		'gt' => 'Guatemala',
+		'gu' => 'Guam',
+		'gw' => 'Guinea-Bisáu',
+		'gy' => 'Guyana',
+		'hk' => 'Hong Kong',
+		'hm' => 'Islas Heard y McDonald',
+		'hn' => 'Honduras',
+		'hr' => 'Croacia',
+		'ht' => 'Haití',
+		'hu' => 'Hungría',
+		'id' => 'Indonesia',
+		'ie' => 'Irlanda',
+		'il' => 'Israel',
+		'im' => 'Isla de Man',
+		'in' => 'India',
+		'io' => 'Territorio Británico del Océano Índico',
+		'iq' => 'Irak',
+		'ir' => 'Irán',
+		'is' => 'Islandia',
+		'it' => 'Italia',
+		'ja' => 'Jamaica',
+		'je' => 'Jersey',
+		'jm' => 'Jamaica',
+		'jo' => 'Jordania',
+		'jp' => 'Japón',
+		'ke' => 'Kenia',
+		'kg' => 'Kirguistán',
+		'kh' => 'Camboya',
+		'ki' => 'Kiribati',
+		'km' => 'Comoras',
+		'kn' => 'San Cristóbal y Nieves',
+		'kp' => 'Corea del Norte',
+		'kr' => 'Corea del Sur',
+		'kw' => 'Kuwait',
+		'ky' => 'Islas Caimán',
+		'kz' => 'Kazajistán',
+		'la' => 'Laos',
+		'lb' => 'Líbano',
+		'lc' => 'Santa Lucía',
+		'li' => 'Liechtenstein',
+		'lk' => 'Sri Lanka',
+		'lr' => 'Liberia',
+		'ls' => 'Lesoto',
+		'lt' => 'Lituania',
+		'lu' => 'Luxemburgo',
+		'lv' => 'Letonia',
+		'ly' => 'Libia',
+		'ma' => 'Marruecos',
+		'mc' => 'Mónaco',
+		'md' => 'Moldavia',
+		'me' => 'Montenegro',
+		'mf' => 'San Martín',
+		'mg' => 'Madagascar',
+		'mh' => 'Islas Marshall',
+		'mk' => 'Macedonia del Norte',
+		'ml' => 'Malí',
+		'mm' => 'Myanmar',
+		'mn' => 'Mongolia',
+		'mo' => 'Macao',
+		'mp' => 'Islas Marianas del Norte',
+		'mq' => 'Martinica',
+		'mr' => 'Mauritania',
+		'ms' => 'Montserrat',
+		'mt' => 'Malta',
+		'mu' => 'Mauricio',
+		'mv' => 'Maldivas',
+		'mw' => 'Malaui',
+		'mx' => 'México',
+		'my' => 'Malasia',
+		'mz' => 'Mozambique',
+		'na' => 'Namibia',
+		'nc' => 'Nueva Caledonia',
+		'ne' => 'Níger',
+		'nf' => 'Isla Norfolk',
+		'ng' => 'Nigeria',
+		'ni' => 'Nicaragua',
+		'nl' => 'Países Bajos',
+		'no' => 'Noruega',
+		'np' => 'Nepal',
+		'nr' => 'Nauru',
+		'nu' => 'Niue',
+		'nz' => 'Nueva Zelanda',
+		'om' => 'Omán',
+		'pa' => 'Panamá',
+		'pe' => 'Perú',
+		'pf' => 'Polinesia Francesa',
+		'pg' => 'Papúa Nueva Guinea',
+		'ph' => 'Filipinas',
+		'pk' => 'Pakistán',
+		'pl' => 'Polonia',
+		'pm' => 'San Pedro y Miquelón',
+		'pn' => 'Islas Pitcairn',
+		'pr' => 'Puerto Rico',
+		'ps' => 'Palestina',
+		'pt' => 'Portugal',
+		'pw' => 'Palaos',
+		'py' => 'Paraguay',
+		'qa' => 'Catar',
+		're' => 'Reunión',
+		'ro' => 'Rumanía',
+		'rs' => 'Serbia',
+		'ru' => 'Rusia',
+		'rw' => 'Ruanda',
+		'sa' => 'Arabia Saudita',
+		'sb' => 'Islas Salomón',
+		'sc' => 'Seychelles',
+		'sd' => 'Sudán',
+		'se' => 'Suecia',
+		'sg' => 'Singapur',
+		'sh' => 'Santa Elena',
+		'si' => 'Eslovenia',
+		'sj' => 'Svalbard y Jan Mayen',
+		'sk' => 'Eslovaquia',
+		'sl' => 'Sierra Leona',
+		'sm' => 'San Marino',
+		'sn' => 'Senegal',
+		'so' => 'Somalia',
+		'sr' => 'Suriname',
+		'ss' => 'Sudán del Sur',
+		'st' => 'Santo Tomé y Príncipe',
+		'sv' => 'El Salvador',
+		'sx' => 'Sint Maarten',
+		'sy' => 'Siria',
+		'sz' => 'Esuatini',
+		'tc' => 'Islas Turcas y Caicos',
+		'td' => 'Chad',
+		'tf' => 'Tierras Australes y Antárticas Francesas',
+		'tg' => 'Togo',
+		'th' => 'Tailandia',
+		'tj' => 'Tayikistán',
+		'tk' => 'Tokelau',
+		'tl' => 'Timor Oriental',
+		'tm' => 'Turkmenistán',
+		'tn' => 'Túnez',
+		'to' => 'Tonga',
+		'tr' => 'Turquía',
+		'tt' => 'Trinidad y Tobago',
+		'tv' => 'Tuvalu',
+		'tw' => 'Taiwán',
+		'tz' => 'Tanzania',
+		'ua' => 'Ucrania',
+		'ug' => 'Uganda',
+		'uk' => 'Reino Unido',
+		'um' => 'Islas Ultramarinas Menores de Estados Unidos',
+		'us' => 'Estados Unidos',
+		'uy' => 'Uruguay',
+		'uz' => 'Uzbekistán',
+		'va' => 'Ciudad del Vaticano',
+		'vc' => 'San Vicente y las Granadinas',
+		've' => 'Venezuela',
+		'vg' => 'Islas Vírgenes Británicas',
+		'vi' => 'Islas Vírgenes de los Estados Unidos',
+		'vn' => 'Vietnam',
+		'vu' => 'Vanuatu',
+		'wf' => 'Wallis y Futuna',
+		'ws' => 'Samoa',
+		'ye' => 'Yemen',
+		'yt' => 'Mayotte',
+		'za' => 'Sudáfrica',
+		'zm' => 'Zambia',
+		'zw' => 'Zimbabue',
+	);
 
+	/**
+	 * Interpreta un código de país tipo TLD (ej. "MX", "mx", ".mx")
+	 * y devuelve el nombre completo del país en español (ej. "México").
+	 *
+	 * @param string|null $codigo Código TLD del país.
+	 * @return string Nombre completo del país o el valor original si no existe coincidencia.
+	 */
+	public static function getNombrePais($codigo) {
+		if ($codigo === null) {
+			return '';
+		}
+		$original = trim((string)$codigo);
+		if ($original === '') {
+			return '';
+		}
+		$normalizado = strtolower(ltrim($original, '.'));
+		if (isset(self::$paisesTld[$normalizado])) {
+			return self::$paisesTld[$normalizado];
+		}
+		return $original;
+	}
 
+	/**
+	 * Resuelve un valor de filtro de país (código TLD o nombre completo)
+	 * a los códigos almacenados en base de datos para consultar con seguridad.
+	 *
+	 * @param string $valor Código TLD (ej. "MX") o nombre del país (ej. "México").
+	 * @return array Lista de códigos en minúsculas coincidentes.
+	 */
+	public static function resolverCodigosPais($valor) {
+		$limpio = trim((string)$valor);
+		if ($limpio === '') {
+			return array();
+		}
+		$normalizado = strtolower(ltrim($limpio, '.'));
+		if (isset(self::$paisesTld[$normalizado])) {
+			$nombre = self::$paisesTld[$normalizado];
+			$codigos = array_keys(self::$paisesTld, $nombre, true);
+			return !empty($codigos) ? $codigos : array($normalizado);
+		}
+		$busqueda = function_exists('mb_strtolower') ? mb_strtolower($limpio, 'UTF-8') : strtolower($limpio);
+		$coincidencias = array();
+		foreach (self::$paisesTld as $codigo => $nombre) {
+			$nombreLower = function_exists('mb_strtolower') ? mb_strtolower($nombre, 'UTF-8') : strtolower($nombre);
+			if ($nombreLower === $busqueda) {
+				$coincidencias[] = $codigo;
+			}
+		}
+		if (!empty($coincidencias)) {
+			return $coincidencias;
+		}
+		return array($normalizado);
+	}
 }
 ?>

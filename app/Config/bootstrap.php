@@ -111,3 +111,19 @@ CakeLog::config('error', array(
 	'types' => array('warning', 'error', 'critical', 'alert', 'emergency'),
 	'file' => 'error',
 ));
+
+/**
+ * Configuración de API (token para consulta de Distribuidores desde Google Sheets).
+ * Prioridad:
+ *  1. Variable de entorno DISTRIBUIDORES_API_TOKEN
+ *  2. Archivo local no versionado app/Config/api.php (ver app/Config/api.php.example)
+ */
+if (file_exists(APP . 'Config' . DS . 'api.php')) {
+	include APP . 'Config' . DS . 'api.php';
+}
+$distribuidoresApiToken = getenv('DISTRIBUIDORES_API_TOKEN');
+if ($distribuidoresApiToken !== false && $distribuidoresApiToken !== '') {
+	Configure::write('Api.distribuidores_token', $distribuidoresApiToken);
+} elseif (!Configure::check('Api.distribuidores_token')) {
+	Configure::write('Api.distribuidores_token', '');
+}

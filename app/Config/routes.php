@@ -30,6 +30,11 @@
 	//Router::connect('/', array('controller' => 'pages', 'action' => 'home','co'));
 
 
+	// API Distribuidores (Google Sheets)
+	Router::connect('/api/distribuidores', array('controller' => 'distribuidors', 'action' => 'api'));
+	Router::connect('/api/distribuidores.json', array('controller' => 'distribuidors', 'action' => 'api', 'ext' => 'json'));
+	Router::connect('/api/distribuidores.csv', array('controller' => 'distribuidors', 'action' => 'api', 'ext' => 'csv'));
+
 	//Routing LATAM
 	Router::connect('/', array('controller' => 'pages', 'action' => 'home','latam'));
 	Router::connect('recargate-con-denso', array('controller' => 'promosTas', 'action' => 'showLanding'));
